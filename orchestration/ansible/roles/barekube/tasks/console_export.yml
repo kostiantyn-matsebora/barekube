@@ -23,9 +23,11 @@
   delegate_to: localhost
   vars:
     ansible_become: false
+    # select keeps the inventory order; intersect returns the hosts in a different
+    # order on every run, which rewrote config.yaml each time.
     barekube_console_all_nodes: >-
-      {{ (groups['masters'] | intersect(ansible_play_hosts_all))
-      + ((groups['agents'] | default([])) | intersect(ansible_play_hosts_all)) }}
+      {{ groups['masters'] | select('in', ansible_play_hosts_all) | list
+      + ((groups['agents'] | default([])) | select('in', ansible_play_hosts_all) | list) }}
     barekube_console_vips: >-
       {{ barekube_console_all_nodes | map('extract', hostvars, 'barekube_console_vip')
       | select | list }}
