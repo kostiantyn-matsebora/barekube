@@ -2,7 +2,7 @@ name: Console tests
 
 # The optional console (web UI) and the node-agent that runs on each node. Both
 # are one Go module in console/. Called by the CLI tests, so the single
-# ci-green check covers it, and by the release.
+# ci-green check covers it, and through them the release.
 
 on:
   workflow_call:
