@@ -9,6 +9,14 @@ kc get pods -A -o wide || true
 kc get events -A --sort-by=.lastTimestamp | tail -40 || true
 endgroup
 
+group "Failed pods (the Helm install jobs of the bundled components)"
+for p in $(kc -n kube-system get pods --no-headers 2>/dev/null | awk '$3 ~ /Error|CrashLoop/ {print $1}'); do
+  echo "--- $p"
+  kc -n kube-system logs "$p" --tail=40 2>&1 || true
+  kc -n kube-system logs "$p" --previous --tail=40 2>&1 || true
+done
+endgroup
+
 for n in "${NODES[@]}"; do
   group "Service logs on $n"
   node "$n" systemctl --no-pager status k3s k3s-agent 2>&1 | head -30 || true

@@ -347,7 +347,11 @@ check_playbook_rerun_changes_nothing() {
   out="$(run_playbook 2>&1)" || { printf '%s\n' "$out" | tail -60; return 1; }
   printf '%s\n' "$out" | grep -E "^(master|agent)-[0-9]+ +:" || true
   ! printf '%s\n' "$out" | grep -E "^(master|agent)-[0-9]+ +:" | grep -qvE "changed=0 +unreachable=0 +failed=0" \
-    || { log "the playbook changed something on a second run"; return 1; }
+    || {
+      log "the playbook changed something on a second run; the tasks that changed:"
+      printf '%s\n' "$out" | awk '/^TASK \[/ {t=$0} /^changed: / {print t; print $0}'
+      return 1
+    }
 }
 
 # The playbook adds the cluster to ~/.kube/config as the current context, so
@@ -694,6 +698,9 @@ check_the_agent_can_be_removed_and_installed_again() {
   printf '%s\n' "$out" | sed -n 's/^fingerprint //p' >"$CONSOLE_CONFIG_DIR/credentials/$n"
   node "$n" rm -f /tmp/node-agent
   wait_for 120 "$n heartbeats again" console_node_is_heartbeating "$n"
+  # The new certificate is pinned in the playbook's export too, so the next
+  # playbook run changes that file once and then settles.
+  if uses_playbooks; then run_playbook >/dev/null 2>&1 || return 1; fi
 }
 
 # --------------------------------------------------------------------- runner
