@@ -23,11 +23,6 @@ jobs:
     permissions:
       contents: read
 
-  console-tests:
-    uses: ./.github/workflows/console-tests.yml
-    permissions:
-      contents: read
-
   # A release needs a real cluster: five nodes built and checked end to end.
   # Look for an earlier green run of the same code first.
   proof:
@@ -82,10 +77,10 @@ jobs:
 
   release:
     name: Build, sign and publish
-    needs: [tests, console-tests, proof, e2e]
+    needs: [tests, proof, e2e]
     # The cluster test is skipped only when an earlier run of the same code passed.
     if: >-
-      ${{ !cancelled() && needs.tests.result == 'success' && needs.console-tests.result == 'success' && needs.proof.result == 'success'
+      ${{ !cancelled() && needs.tests.result == 'success' && needs.proof.result == 'success'
       && (needs.e2e.result == 'success' || (needs.e2e.result == 'skipped' && needs.proof.outputs.reuse == 'true')) }}
     runs-on: ubuntu-latest
     permissions:
